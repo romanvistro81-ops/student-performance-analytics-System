@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Faculty Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Faculty Overview</h1>
+    <p>Manage performance metrics data and student assessment files.</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">Assigned Batches</span>
+        <div class="stat-value">4</div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Monitored Students</span>
+        <div class="stat-value">142</div>
+    </div>
+</div>
+
+<div class="workspace-grid">
+    <div class="workspace-panel">
+        <h3>Recent Performance Records</h3>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Attendance</th>
+                        <th>Current Score</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>ST-49201</td>
+                        <td>92%</td>
+                        <td>84 / 100</td>
+                        <td style="color: var(--success-text);">Stable</td>
+                    </tr>
+                    <tr>
+                        <td>ST-49205</td>
+                        <td>74%</td>
+                        <td>58 / 100</td>
+                        <td style="color: var(--danger-text);">Attention Required</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="workspace-panel">
+        <h3>Data Upload</h3>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 15px;">
+            Upload student assessment sheets (.csv format) to sync the system analysis.
+        </p>
+        <form method="POST" action="#" enctype="multipart/form-data">
+            <div class="upload-container">
+                <label class="upload-label" for="dataset">Select file path</label>
+                <input type="file" id="dataset" name="dataset" class="upload-input" accept=".csv" required>
+            </div>
+            <button type="submit" class="submit-btn" style="margin-top: 20px;">Process Dataset</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

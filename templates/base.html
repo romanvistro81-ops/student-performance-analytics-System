@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} - Analytics System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1.2">
+</head>
+<body>
+
+    <div class="dashboard-wrapper">
+        
+        <nav class="sidebar">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <h2>Dashboard</h2>
+                    <p>{{ session.get('user_role') }} View</p>
+                </div>
+                <ul class="nav-menu">
+                    {% if session.get('user_role') == 'Admin' %}
+                        <li><a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if active_page == 'overview' %}active{% endif %}">Overview</a></li>
+                        <li><a href="{{ url_for('admin_users') }}" class="nav-item {% if active_page == 'users' %}active{% endif %}">User Management</a></li>
+                    {% elif session.get('user_role') == 'Faculty' %}
+                        <li><a href="{{ url_for('faculty_dashboard') }}" class="nav-item {% if active_page == 'faculty_overview' %}active{% endif %}">Overview</a></li>
+                    {% elif session.get('user_role') == 'Student' %}
+                        <li><a href="{{ url_for('student_dashboard') }}" class="nav-item {% if active_page == 'student_overview' %}active{% endif %}">Performance Overview</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-link">Log Out</a>
+        </nav>
+
+        <div class="main-content">
+            
+            <header class="topbar">
+                <span class="user-badge">Account ID: {{ user_name }}</span>
+            </header>
+
+            <main class="workspace">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    <div class="flash-messages">
+                      {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+            
+        </div>
+    </div>
+
+</body>
+</html>

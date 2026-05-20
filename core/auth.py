@@ -1,0 +1,103 @@
+import os
+import pyodbc
+import hashlib
+from dotenv import load_dotenv
+
+load_dotenv()
+
+def get_system_statistics():
+    """Queries and returns total counts from the Users table for the admin dashboard."""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT Role, COUNT(*) FROM Users GROUP BY Role")
+        rows = cursor.fetchall()
+        conn.close()
+        
+        # Format metrics map
+        stats = {'Faculty': 0, 'Student': 0}
+        for row in rows:
+            if row[0] in stats:
+                stats[row[0]] = row[1]
+        return stats
+    except Exception:
+        return {'Faculty': 0, 'Student': 0}
+
+def get_db_connection():
+    conn_str = (
+        f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+        f"SERVER={os.getenv('SQL_SERVER')};"
+        f"DATABASE={os.getenv('SQL_DATABASE')};"
+        f"TrustServerCertificate=yes;"
+        f"Trusted_Connection=yes;"
+    )
+    return pyodbc.connect(conn_str)
+
+def hash_password(password):
+    return hashlib.sha256(password.encode()).hexdigest()
+
+def initialize_database():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Users' AND xtype='U')
+        CREATE TABLE Users (
+            Id int IDENTITY(1,1) PRIMARY KEY,
+            Username VARCHAR(50) NOT NULL ,
+            PasswordHash VARCHAR(64) NOT NULL,
+            Role VARCHAR(20) NOT NULL
+        )
+    """)
+    conn.commit()
+    
+    cursor.execute("SELECT Username FROM Users WHERE Role = 'Admin'")
+    if not cursor.fetchone():
+        cursor.execute(
+            "INSERT INTO Users (Username, PasswordHash, Role) VALUES ('admin', ?, 'Admin')",
+            (hash_password("admin123"),)
+        )
+        conn.commit()
+    conn.close()
+
+def create_user_profile(username, password, role):
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        if role == 'Admin':
+            conn.close()
+            return False, "System restriction: Additional Admin allocation unauthorized."
+            
+        cursor.execute("SELECT Username FROM Users WHERE Username = ?", (username,))
+        if cursor.fetchone():
+            conn.close()
+            return False, "Identifier already exists in database index."
+        
+        cursor.execute(
+            "INSERT INTO Users (Username, PasswordHash, Role) VALUES (?, ?, ?)",
+            (username, hash_password(password), role)
+        )
+        conn.commit()
+        conn.close()
+        return True, f"Successfully created {role} profile."
+    except Exception as e:
+        return False, f"Database write error: {str(e)}"
+
+def verify_user(username, password):
+    """Verifies credentials and extracts the authorized role automatically."""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        pwd_hash = hash_password(password)
+        
+        cursor.execute(
+            "SELECT Role FROM Users WHERE Username = ? AND PasswordHash = ?",
+            (username, pwd_hash)
+        )
+        row = cursor.fetchone()
+        conn.close()
+        
+        if row:
+            return True, row[0]  # Returns True and the actual role string ('Admin', 'Faculty', or 'Student')
+        return False, "Invalid username or password credentials."
+    except Exception as e:
+        return False, f"Database connection failure: {str(e)}"

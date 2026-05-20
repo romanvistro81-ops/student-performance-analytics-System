@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin - Overview{% endblock %}
+
+{% block panel_brand %}Admin Portal{% endblock %}
+{% block panel_scope %}System Administration{% endblock %}
+
+{% block sidebar_menu %}
+<li><a href="/dashboard/admin" class="nav-item active">Overview</a></li>
+<li><a href="/dashboard/admin/users" class="nav-item">User Management</a></li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Overview</h1>
+    <p>Live metrics compiled from the relational database schema.</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">Total Faculty Accounts</span>
+        <div class="stat-value">{{ stats['Faculty'] }}</div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Total Student Accounts</span>
+        <div class="stat-value">{{ stats['Student'] }}</div>
+    </div>
+</div>
+{% endblock %}
