@@ -39,24 +39,50 @@ def hash_password(password):
 def initialize_database():
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    # Step 1: Create the Users table
     cursor.execute("""
         IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Users' AND xtype='U')
         CREATE TABLE Users (
-            Id int IDENTITY(1,1) PRIMARY KEY,
-            Username VARCHAR(50) NOT NULL ,
-            PasswordHash VARCHAR(64) NOT NULL,
-            Role VARCHAR(20) NOT NULL
+            Id            INT           IDENTITY(1,1) PRIMARY KEY,
+            Username      VARCHAR(50)   NOT NULL UNIQUE,
+            PasswordHash  VARCHAR(64)   NOT NULL,
+            Role          VARCHAR(20)   NOT NULL
         )
     """)
     conn.commit()
-    
-    cursor.execute("SELECT Username FROM Users WHERE Role = 'Admin'")
+
+    # Step 2: Create the StudentRecords table
+    cursor.execute("""
+        IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='StudentRecords' AND xtype='U')
+        CREATE TABLE StudentRecords (
+            StudentID      VARCHAR(50)  PRIMARY KEY,
+            Attendance     INT          NOT NULL,
+            QuizScore      INT          NOT NULL,
+            MidtermScore   INT          NOT NULL,
+            FinalScore     INT          NOT NULL,
+            RiskStatus     VARCHAR(20)  NOT NULL,
+
+            FOREIGN KEY (StudentID) REFERENCES Users(Username) ON DELETE CASCADE,
+
+            CONSTRAINT chk_Attendance    CHECK (Attendance    BETWEEN 0 AND 100),
+            CONSTRAINT chk_QuizScore     CHECK (QuizScore     BETWEEN 0 AND 100),
+            CONSTRAINT chk_MidtermScore  CHECK (MidtermScore  BETWEEN 0 AND 100),
+            CONSTRAINT chk_FinalScore    CHECK (FinalScore    BETWEEN 0 AND 100),
+            CONSTRAINT chk_RiskStatus    CHECK (RiskStatus    IN ('On Track', 'Needs Attention', 'Critical'))
+        )
+    """)
+    conn.commit()
+
+    # Step 3: Seed the default admin user if one doesn't exist yet
+    cursor.execute("SELECT Username FROM Users WHERE Username = 'admin'")
     if not cursor.fetchone():
         cursor.execute(
             "INSERT INTO Users (Username, PasswordHash, Role) VALUES ('admin', ?, 'Admin')",
             (hash_password("admin123"),)
         )
         conn.commit()
+
     conn.close()
 
 def create_user_profile(username, password, role):

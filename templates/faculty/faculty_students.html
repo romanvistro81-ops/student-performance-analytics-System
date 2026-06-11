@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Students Workspace — Faculty{% endblock %}
+
+{% block content %}
+
+<!-- ===================================================
+     PAGE HEADER — Title + Action Button Group
+==================================================== -->
+<div class="page-header" style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+    <div>
+        <h1>Students Workspace</h1>
+        <p>View every enrolled student's live performance data.</p>
+    </div>
+
+    <!-- Action buttons: navigate to the dedicated sub-pages -->
+    <div style="display: flex; gap: 10px; flex-shrink: 0; align-items: center;">
+        <a href="/dashboard/faculty/students/add"
+           id="btn-add-student"
+           style="display: inline-flex; align-items: center; gap: 6px;
+                  padding: 9px 18px; background-color: var(--accent);
+                  color: #ffffff; border-radius: 6px; text-decoration: none;
+                  font-size: 0.85rem; font-weight: 600;
+                  transition: background-color 0.15s ease;">
+            + Add Single Student
+        </a>
+        <a href="/dashboard/faculty/students/upload"
+           id="btn-import-data"
+           style="display: inline-flex; align-items: center; gap: 6px;
+                  padding: 9px 18px;
+                  background-color: transparent;
+                  border: 1px solid var(--border-color);
+                  color: var(--text-secondary); border-radius: 6px;
+                  text-decoration: none; font-size: 0.85rem; font-weight: 600;
+                  transition: border-color 0.15s ease, color 0.15s ease;">
+            ↑ Import Weekly Data
+        </a>
+    </div>
+</div>
+
+<!-- ===================================================
+     MASTER ROSTER TABLE
+     Populated by get_faculty_student_roster() via a
+     LEFT JOIN so every student appears even without grades.
+==================================================== -->
+<div class="workspace-panel" style="margin-top: 28px;">
+    <h3>Enrolled Students &amp; Performance Records</h3>
+    <div class="table-container">
+        <table class="data-table" id="records-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Attendance (%)</th>
+                    <th>Quiz Score</th>
+                    <th>Midterm Score</th>
+                    <th>Final Score</th>
+                    <th>Risk Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if roster %}
+                    {% for rec in roster %}
+                    <tr>
+                        <td>{{ rec.id }}</td>
+                        <td>{{ rec.username }}</td>
+
+                        <!-- Scores from LEFT JOIN — show '--' when no CSV has been uploaded yet -->
+                        <td>{{ rec.attendance ~ '%' if rec.attendance is not none else '--' }}</td>
+                        <td>{{ rec.quiz_score  if rec.quiz_score  is not none else '--' }}</td>
+                        <td>{{ rec.midterm     if rec.midterm     is not none else '--' }}</td>
+                        <td>{{ rec.final       if rec.final       is not none else '--' }}</td>
+
+                        <!-- Risk Status — colour-coded by severity -->
+                        <td>
+                            {% if rec.risk_status == 'On Track' %}
+                                <span style="color: var(--success-text); font-weight: 600;">On Track</span>
+                            {% elif rec.risk_status == 'Needs Attention' %}
+                                <span style="color: #fbbf24; font-weight: 600;">Needs Attention</span>
+                            {% elif rec.risk_status == 'Critical' %}
+                                <span style="color: var(--danger-text); font-weight: 600;">Critical</span>
+                            {% else %}
+                                <span class="badge-none">No data</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-secondary);">
+                            No students found. Use the buttons above to add a student or import a CSV report.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

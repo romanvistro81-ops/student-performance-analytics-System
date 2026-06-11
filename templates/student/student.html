@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}My Academic Performance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>My Academic Performance</h1>
+    <p>Welcome, {{ user_name }}. Here is your current academic standing.</p>
+</div>
+
+{% if record is none %}
+
+    <!-- ── Empty State: faculty has not published data yet ──────────────── -->
+    <div style="margin-top: 32px;
+                padding: 28px 32px;
+                background-color: var(--bg-card);
+                border: 1px solid var(--border-color);
+                border-radius: 6px;
+                color: var(--text-secondary);
+                font-size: 0.9rem;
+                line-height: 1.7;">
+        <strong style="color: var(--text-primary); display: block; margin-bottom: 6px; font-size: 1rem;">
+            No Performance Data Available
+        </strong>
+        Your performance data has not been published by the faculty yet.
+        Please check back later.
+    </div>
+
+{% else %}
+
+    <!-- ── Score Cards ───────────────────────────────────────────────────── -->
+    <div class="stats-grid" style="margin-top: 32px;">
+
+        <div class="stat-card">
+            <span class="stat-label">Attendance</span>
+            <div class="stat-value">{{ record.attendance }}%</div>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-label">Quiz Score</span>
+            <div class="stat-value">{{ record.quiz_score }}</div>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-label">Midterm Score</span>
+            <div class="stat-value">{{ record.midterm }}</div>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-label">Final Exam Score</span>
+            <div class="stat-value">{{ record.final }}</div>
+        </div>
+
+    </div>
+
+    <!-- ── System Status Banner ──────────────────────────────────────────── -->
+    <div style="margin-top: 28px;">
+
+        {% if record.risk_status == 'On Track' %}
+        <div style="padding: 24px 28px;
+                    border-radius: 6px;
+                    border: 1px solid var(--success-border);
+                    background-color: var(--success-bg);">
+            <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+                        text-transform: uppercase; color: var(--success-text); margin-bottom: 6px;">
+                System Status — On Track
+            </div>
+            <div style="font-size: 0.9rem; color: var(--success-text); line-height: 1.6;">
+                Your academic performance is strong. Keep up your current attendance
+                and study habits to maintain this standing through the semester.
+            </div>
+        </div>
+
+        {% elif record.risk_status == 'Needs Attention' %}
+        <div style="padding: 24px 28px;
+                    border-radius: 6px;
+                    border: 1px solid rgba(251, 191, 36, 0.3);
+                    background-color: rgba(251, 191, 36, 0.06);">
+            <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+                        text-transform: uppercase; color: #fbbf24; margin-bottom: 6px;">
+                System Status — Needs Attention
+            </div>
+            <div style="font-size: 0.9rem; color: #fbbf24; line-height: 1.6;">
+                One or more of your current metrics are below the recommended threshold.
+                Review your scores above and consider increasing your study time or
+                attending office hours before the next assessment.
+            </div>
+        </div>
+
+        {% elif record.risk_status == 'Critical' %}
+        <div style="padding: 24px 28px;
+                    border-radius: 6px;
+                    border: 1px solid var(--danger-border);
+                    background-color: var(--danger-bg);">
+            <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+                        text-transform: uppercase; color: var(--danger-text); margin-bottom: 6px;">
+                System Status — Critical
+            </div>
+            <div style="font-size: 0.9rem; color: var(--danger-text); line-height: 1.6;">
+                Your academic standing requires immediate action. Please contact your
+                instructor or academic advisor as soon as possible to discuss a
+                remediation plan.
+            </div>
+        </div>
+
+        {% else %}
+        <div style="padding: 24px 28px;
+                    border-radius: 6px;
+                    border: 1px solid var(--border-color);
+                    background-color: var(--bg-card);
+                    color: var(--text-secondary);
+                    font-size: 0.9rem;">
+            Status classification is pending. Please check back later.
+        </div>
+        {% endif %}
+
+    </div>
+
+{% endif %}
+
+{% endblock %}

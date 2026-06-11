@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Faculty Overview{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Faculty Overview</h1>
+    <p>Welcome back, {{ user_name }}. Here is a summary of your current workspace.</p>
+</div>
+
+<!-- Summary stat cards -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span class="stat-label">Total Registered Students</span>
+        <div class="stat-value">{{ total_students }}</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">Quick Access</span>
+        <a href="{{ url_for('faculty_students') }}"
+           id="go-to-students-btn"
+           style="display: block; margin-top: 16px; padding: 12px 16px;
+                  background: var(--accent); color: #fff; border-radius: 6px;
+                  text-decoration: none; font-size: 0.875rem; font-weight: 600;
+                  text-align: center; transition: background 0.15s ease;">
+            Go to Students Workspace →
+        </a>
+    </div>
+
+</div>
+
+{% if chart_data %}
+<div class="workspace-panel" style="margin-top: 28px;">
+    <h3>Roster Performance Distribution</h3>
+    <img src="data:image/png;base64,{{ chart_data }}"
+         alt="Class Performance Graph"
+         style="max-width: 100%; border-radius: 6px; margin-top: 15px; display: block;">
+</div>
+{% endif %}
+
+{% endblock %}

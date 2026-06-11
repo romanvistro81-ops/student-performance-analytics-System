@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Import Weekly Dataset — Faculty{% endblock %}
+
+{% block content %}
+
+<!-- Back navigation -->
+<div style="margin-bottom: 28px;">
+    <a href="/dashboard/faculty/students"
+       id="btn-back-to-roster"
+       style="display: inline-flex; align-items: center; gap: 6px;
+              padding: 8px 16px;
+              background-color: transparent;
+              border: 1px solid var(--border-color);
+              color: var(--text-secondary); border-radius: 6px;
+              text-decoration: none; font-size: 0.85rem; font-weight: 500;
+              transition: border-color 0.15s ease, color 0.15s ease;">
+        ← Back to Student Roster
+    </a>
+</div>
+
+<!-- ===================================================
+     CENTRED UPLOAD CARD PANEL
+==================================================== -->
+<div style="display: flex; justify-content: center;">
+    <div class="workspace-panel" style="width: 100%; max-width: 520px;">
+
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">
+            Import Weekly Performance Dataset
+        </h3>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+            Upload a <code style="background: var(--bg-main); padding: 1px 5px; border-radius: 3px; font-size: 0.78rem;">.csv</code>
+            file to batch-update student performance records. Existing entries for the same StudentID will be overwritten.
+        </p>
+
+        <!-- Expected CSV column schema -->
+        <div style="background-color: var(--bg-main); border: 1px solid var(--border-color);
+                    border-radius: 6px; padding: 12px 16px; margin-bottom: 24px;">
+            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">
+                Expected Columns
+            </p>
+            <code style="font-size: 0.8rem; color: var(--text-primary);">
+                StudentID, Attendance, QuizScore, MidtermScore, FinalScore, RiskStatus
+            </code>
+            <p style="font-size: 0.73rem; color: var(--text-secondary); margin-top: 6px;">
+                StudentID must match the integer ID shown in the roster table.
+            </p>
+        </div>
+
+        <form method="POST"
+              action="/dashboard/faculty/students/upload"
+              enctype="multipart/form-data"
+              id="csv-upload-form">
+
+            <div class="upload-container" id="csv-dropzone">
+                <label class="upload-label" for="csv_file"
+                       style="display: block; font-size: 0.9rem; font-weight: 500; color: var(--text-primary); margin-bottom: 4px;">
+                    Select CSV file
+                </label>
+                <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 14px;">
+                    Only <strong>.csv</strong> files are accepted.
+                </p>
+                <input type="file"
+                       id="csv_file"
+                       name="csv_file"
+                       class="upload-input"
+                       accept=".csv"
+                       required>
+            </div>
+
+            <button type="submit" class="submit-btn" id="execute-bulk-btn"
+                    style="margin-top: 20px;">
+                Execute Bulk Update
+            </button>
+
+        </form>
+    </div>
+</div>
+
+{% endblock %}
