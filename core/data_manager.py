@@ -6,7 +6,7 @@ from core.ml_engine import predict_student_risk
 # ---------------------------------------------------------------------------
 # Add a single student account manually (Faculty Portal form)
 # ---------------------------------------------------------------------------
-def add_manual_student(username, password):
+def add_manual_student(username, password, faculty_username):
     """Insert one new student row into the Users table."""
     try:
         conn = get_db_connection()
@@ -14,8 +14,8 @@ def add_manual_student(username, password):
 
         hashed = hash_password(password)
         cursor.execute(
-            "INSERT INTO Users (Username, PasswordHash, Role) VALUES (?, ?, 'Student')",
-            (username, hashed)
+            "INSERT INTO Users (Username, PasswordHash, Role, FacultyID) VALUES (?, ?, 'Student', ?)",
+            (username, hashed, faculty_username)
         )
         conn.commit()
         conn.close()
@@ -27,7 +27,7 @@ def add_manual_student(username, password):
 # ---------------------------------------------------------------------------
 # Fetch every student + their performance record for the faculty roster table
 # ---------------------------------------------------------------------------
-def get_faculty_student_roster():
+def get_faculty_student_roster(faculty_username):
     """
     LEFT JOIN Users and StudentRecords so every student appears in the list,
     even those who have not had a CSV uploaded yet (their score fields = None).
@@ -47,9 +47,9 @@ def get_faculty_student_roster():
                 sr.RiskStatus
             FROM   Users u
             LEFT JOIN StudentRecords sr ON sr.StudentID = u.Username
-            WHERE  u.Role = 'Student'
+            WHERE  u.Role = 'Student' AND u.FacultyID = ?
             ORDER  BY u.Id
-        """)
+        """, (faculty_username,))
         rows = cursor.fetchall()
         conn.close()
 
@@ -72,12 +72,12 @@ def get_faculty_student_roster():
 # ---------------------------------------------------------------------------
 # Count total registered students (used by the faculty overview card)
 # ---------------------------------------------------------------------------
-def get_total_student_count():
+def get_total_student_count(faculty_username):
     """Return the total number of Student accounts in the Users table."""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM Users WHERE Role = 'Student'")
+        cursor.execute("SELECT COUNT(*) FROM Users WHERE Role = 'Student' AND FacultyID = ?", (faculty_username,))
         count = cursor.fetchone()[0]
         conn.close()
         return count
@@ -90,7 +90,7 @@ def get_total_student_count():
 # ---------------------------------------------------------------------------
 # Read an uploaded CSV stream and upsert rows into StudentRecords
 # ---------------------------------------------------------------------------
-def process_and_save_csv(file_stream):
+def process_and_save_csv(file_stream, faculty_username):
     """
     Parse the uploaded CSV and save/update each student's performance record.
     RiskStatus is NOT read from the file — it is predicted automatically by
@@ -104,7 +104,7 @@ def process_and_save_csv(file_stream):
         FinalScore   — integer 0-100
 
     Steps per row:
-        a. Look up the Username in Users where Users.Id = StudentID.
+        a. Look up the Username in Users where Users.Id = StudentID and FacultyID = faculty_username.
         b. Predict RiskStatus using the ML engine.
         c. If a StudentRecords row already exists → UPDATE. Otherwise → INSERT.
     """
@@ -128,10 +128,10 @@ def process_and_save_csv(file_stream):
         for _, row in df.iterrows():
             student_id = int(row['StudentID'])
 
-            # Step a: look up the text Username that matches this integer Id
+            # Step a: look up the text Username that matches this integer Id and is managed by this faculty
             cursor.execute(
-                "SELECT Username FROM Users WHERE Id = ? AND Role = 'Student'",
-                (student_id,)
+                "SELECT Username FROM Users WHERE Id = ? AND Role = 'Student' AND FacultyID = ?",
+                (student_id, faculty_username)
             )
             user_row = cursor.fetchone()
 

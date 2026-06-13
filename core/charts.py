@@ -1,94 +1,63 @@
-# Enforce headless (non-interactive) backend BEFORE importing pyplot.
-# This prevents the Flask server thread from trying to open a display window.
-import matplotlib
-matplotlib.use('Agg')
-
-import io
-import base64
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-
-# ---------------------------------------------------------------------------
-# Generate a scatter / regression chart: Attendance (%) vs Final Score
-# ---------------------------------------------------------------------------
-def generate_attendance_vs_grades_chart(roster_data):
+def prepare_dashboard_analytics(roster_data):
     """
-    Build an in-memory PNG chart from the faculty student roster and return
-    it as a Base64-encoded string ready for embedding in an <img> tag.
-
-    Args:
-        roster_data (list[dict]): Output of get_faculty_student_roster().
-                                  Each dict has keys: attendance, final, etc.
-
-    Returns:
-        str: Base64 PNG string, or "" if there is no plottable data.
+    Parses the student roster to compute clean analytics metrics 
+    for the frontend Chart.js components.
     """
-    # Filter to only students who have both an attendance and final score
+    default_payload = {
+        'scatter_data': [], 
+        'status_counts': {'on_track': 0, 'needs_attention': 0, 'critical': 0}, 
+        'assessment_averages': {'quiz': 0, 'midterm': 0, 'final': 0}
+    }
+    
+    if not roster_data:
+        return default_payload
+
+    # Filter out students with unpopulated data
     plottable = [
-        s for s in roster_data
-        if s.get('attendance') is not None and s.get('final') is not None
+        row for row in roster_data
+        if row.get('attendance') is not None and row.get('final') is not None
     ]
 
-    # Fallback: nothing to plot yet — let the template hide the image block
     if not plottable:
-        return ""
+        return default_payload
 
-    try:
-        # Extract raw value lists
-        attendance_values = [s['attendance'] for s in plottable]
-        final_scores      = [s['final']      for s in plottable]
+    scatter_data = []
+    status_counts = {'on_track': 0, 'needs_attention': 0, 'critical': 0}
+    quiz_total = midterm_total = final_total = 0
+    count = len(plottable)
 
-        # Initialise the figure with our UI's dark colour scheme
-        fig, ax = plt.subplots(figsize=(6, 4))
-        fig.patch.set_facecolor('#1a1d24')   # outer background
-        ax.set_facecolor('#121418')           # plot area background
+    for row in plottable:
+        # Scatter data point
+        scatter_data.append({
+            'x': row['attendance'],
+            'y': row['final'],
+            'label': row['username'],
+            'status': row['risk_status']
+        })
 
-        # Draw a regression scatter plot using seaborn
-        sns.regplot(
-            x=attendance_values,
-            y=final_scores,
-            ax=ax,
-            color='#2563eb',                 # blue scatter points + line
-            scatter_kws={'alpha': 0.75, 's': 50},
-            line_kws={'linewidth': 1.5}
-        )
+        # Count status distribution
+        status = row.get('risk_status')
+        if status == 'On Track':
+            status_counts['on_track'] += 1
+        elif status == 'Needs Attention':
+            status_counts['needs_attention'] += 1
+        elif status == 'Critical':
+            status_counts['critical'] += 1
 
-        # Axis labels and title — light text to match the dark UI
-        ax.set_xlabel('Attendance (%)', color='#f3f4f6', fontsize=11)
-        ax.set_ylabel('Final Examination Score', color='#f3f4f6', fontsize=11)
-        ax.set_title('Attendance vs Final Score', color='#f3f4f6', fontsize=13, pad=12)
+        # Sum for averages
+        quiz_total += row.get('quiz_score', 0)
+        midterm_total += row.get('midterm', 0)
+        final_total += row.get('final', 0)
 
-        # Tick colours
-        ax.tick_params(colors='#9ca3af')
+    # Compute averages
+    assessment_averages = {
+        'quiz': round(quiz_total / count, 1) if count > 0 else 0,
+        'midterm': round(midterm_total / count, 1) if count > 0 else 0,
+        'final': round(final_total / count, 1) if count > 0 else 0
+    }
 
-        # Subtle grid lines
-        ax.grid(True, color='#242831', linewidth=0.6, linestyle='--')
-
-        # Keep the plot box spines consistent with the dark theme
-        for spine in ax.spines.values():
-            spine.set_edgecolor('#242831')
-
-        # Save the figure into a memory buffer — no disk writes
-        buf = io.BytesIO()
-        plt.savefig(
-            buf,
-            format='png',
-            bbox_inches='tight',
-            facecolor=fig.get_facecolor(),
-            edgecolor='none'
-        )
-        buf.seek(0)
-
-        # Encode raw bytes as a Base64 text string for the <img> src attribute
-        string_data = base64.b64encode(buf.getvalue()).decode('utf-8')
-
-        # Always close the figure to free Matplotlib's internal memory
-        plt.close(fig)
-
-        return string_data
-
-    except Exception as e:
-        print(f"[CHARTS] Chart generation failed: {e}")
-        plt.close('all')   # clean up any partially-built figures
-        return ""
+    return {
+        'scatter_data': scatter_data,
+        'status_counts': status_counts,
+        'assessment_averages': assessment_averages
+    }

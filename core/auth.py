@@ -47,8 +47,18 @@ def initialize_database():
             Id            INT           IDENTITY(1,1) PRIMARY KEY,
             Username      VARCHAR(50)   NOT NULL UNIQUE,
             PasswordHash  VARCHAR(64)   NOT NULL,
-            Role          VARCHAR(20)   NOT NULL
+            Role          VARCHAR(20)   NOT NULL,
+            FacultyID     VARCHAR(50)   NULL
         )
+    """)
+    conn.commit()
+
+    # Migration: add FacultyID column if this table was created by an older version of this script
+    cursor.execute("""
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'FacultyID')
+        BEGIN
+            ALTER TABLE Users ADD FacultyID VARCHAR(50) NULL;
+        END
     """)
     conn.commit()
 
@@ -71,6 +81,21 @@ def initialize_database():
             CONSTRAINT chk_FinalScore    CHECK (FinalScore    BETWEEN 0 AND 100),
             CONSTRAINT chk_RiskStatus    CHECK (RiskStatus    IN ('On Track', 'Needs Attention', 'Critical'))
         )
+    """)
+    conn.commit()
+
+    # Migration: drop any old version of chk_RiskStatus and re-apply the correct three-value constraint
+    cursor.execute("""
+        IF EXISTS (SELECT * FROM sys.objects WHERE name='chk_RiskStatus' AND parent_object_id=OBJECT_ID('StudentRecords'))
+        BEGIN
+            ALTER TABLE StudentRecords DROP CONSTRAINT chk_RiskStatus;
+        END
+    """)
+    conn.commit()
+
+    cursor.execute("""
+        ALTER TABLE StudentRecords
+        ADD CONSTRAINT chk_RiskStatus CHECK (RiskStatus IN ('On Track', 'Needs Attention', 'Critical'));
     """)
     conn.commit()
 

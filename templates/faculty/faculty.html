@@ -30,13 +30,128 @@
 
 </div>
 
-{% if chart_data %}
-<div class="workspace-panel" style="margin-top: 28px;">
-    <h3>Roster Performance Distribution</h3>
-    <img src="data:image/png;base64,{{ chart_data }}"
-         alt="Class Performance Graph"
-         style="max-width: 100%; border-radius: 6px; margin-top: 15px; display: block;">
+{% if analytics_json and analytics_json.scatter_data|length > 0 %}
+<div style="margin-top: 28px;">
+    <h3 style="margin-bottom: 16px;">Roster Performance Distribution</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        <div class="workspace-panel" style="padding: 20px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px;">
+            <canvas id="scatterChart"></canvas>
+        </div>
+        <div class="workspace-panel" style="padding: 20px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px;">
+            <canvas id="statusChart"></canvas>
+        </div>
+        <div class="workspace-panel" style="padding: 20px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px;">
+            <canvas id="averagesChart"></canvas>
+        </div>
+    </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const serverData = {{ analytics_json | tojson | safe }};
+    
+    // Global Styling Options for Dark Theme
+    Chart.defaults.color = '#f3f4f6';
+    Chart.defaults.borderColor = 'rgba(243, 244, 246, 0.05)';
+    Chart.defaults.font.family = 'Inter, sans-serif';
+
+    const colorMap = {
+        'On Track': '#10b981',
+        'Needs Attention': '#fbbf24',
+        'Critical': '#ef4444'
+    };
+
+    // Chart 1: Scatter (Attendance vs Final)
+    const scatterCtx = document.getElementById('scatterChart').getContext('2d');
+    new Chart(scatterCtx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Student Performance',
+                data: serverData.scatter_data.map(item => ({ x: item.x, y: item.y, label: item.label, status: item.status })),
+                pointBackgroundColor: serverData.scatter_data.map(item => colorMap[item.status]),
+                pointBorderColor: '#111827',
+                pointBorderWidth: 1,
+                pointRadius: 6,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Attendance vs. Final Exam' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.raw.label}: (${context.raw.x}%, ${context.raw.y})`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { title: { display: true, text: 'Attendance (%)' }, border: { display: false } },
+                y: { title: { display: true, text: 'Final Score' }, border: { display: false } }
+            }
+        }
+    });
+
+    // Chart 2: Doughnut (Status Distribution)
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['On Track', 'Needs Attention', 'Critical'],
+            datasets: [{
+                data: [
+                    serverData.status_counts.on_track,
+                    serverData.status_counts.needs_attention,
+                    serverData.status_counts.critical
+                ],
+                backgroundColor: [colorMap['On Track'], colorMap['Needs Attention'], colorMap['Critical']],
+                borderColor: 'var(--bg-card)',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                title: { display: true, text: 'Class Status Overview' }
+            }
+        }
+    });
+
+    // Chart 3: Bar (Class Averages)
+    const avgCtx = document.getElementById('averagesChart').getContext('2d');
+    new Chart(avgCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Quizzes', 'Midterms', 'Finals'],
+            datasets: [{
+                label: 'Class Average',
+                data: [
+                    serverData.assessment_averages.quiz,
+                    serverData.assessment_averages.midterm,
+                    serverData.assessment_averages.final
+                ],
+                backgroundColor: '#2563eb',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Class Assessment Averages' }
+            },
+            scales: {
+                x: { border: { display: false }, grid: { display: false } },
+                y: { title: { display: true, text: 'Score' }, border: { display: false }, beginAtZero: true, max: 100 }
+            }
+        }
+    });
+</script>
 {% endif %}
 
 {% endblock %}

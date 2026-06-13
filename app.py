@@ -34,12 +34,12 @@ def login():
                 
     return render_template('login.html')
     
-@app.route('/dashboard/student')
+@app.route('/dashboard/student', methods=['GET'])
 def student_dashboard():
     if session.get('user_role') != 'Student':
         return redirect(url_for('login'))
 
-    username = session.get('user_name')
+    username = session.get('username') or session.get('user_name')
 
     # Query this student's performance record from the database
     try:
@@ -80,18 +80,20 @@ def faculty_dashboard():
     if session.get('user_role') != 'Faculty':
         return redirect(url_for('login'))
 
-    total_students = data_manager.get_total_student_count()
+    faculty_username = session.get('username') or session.get('user_name') # Using session.get('username') as requested, with fallback to user_name just in case
 
-    # Fetch the live roster and generate the attendance vs grades chart
-    roster     = data_manager.get_faculty_student_roster()
-    chart_data = charts.generate_attendance_vs_grades_chart(roster)
+    total_students = data_manager.get_total_student_count(faculty_username)
+
+    # Fetch the live roster and generate the analytics JSON payload
+    roster     = data_manager.get_faculty_student_roster(faculty_username)
+    analytics_json = charts.prepare_dashboard_analytics(roster)
 
     return render_template(
         'faculty/faculty.html',
         user_name=session.get('user_name'),
         active_page='faculty_overview',
         total_students=total_students,
-        chart_data=chart_data
+        analytics_json=analytics_json
     )
 
 @app.route('/dashboard/faculty/students', methods=['GET'])
@@ -99,8 +101,10 @@ def faculty_students():
     if session.get('user_role') != 'Faculty':
         return redirect(url_for('login'))
 
+    faculty_username = session.get('username') or session.get('user_name')
+
     # Fetch the full roster (students + any uploaded performance data)
-    roster = data_manager.get_faculty_student_roster()
+    roster = data_manager.get_faculty_student_roster(faculty_username)
     return render_template(
         'faculty/faculty_students.html',
         user_name=session.get('user_name'),
@@ -113,10 +117,12 @@ def faculty_add_student():
     if session.get('user_role') != 'Faculty':
         return redirect(url_for('login'))
 
+    faculty_username = session.get('username') or session.get('user_name')
+
     if request.method == 'POST':
         student_username = request.form.get('student_username')
         student_password = request.form.get('student_password')
-        success, message = data_manager.add_manual_student(student_username, student_password)
+        success, message = data_manager.add_manual_student(student_username, student_password, faculty_username)
         flash(message, 'success' if success else 'error')
         return redirect(url_for('faculty_students'))
 
@@ -131,9 +137,11 @@ def faculty_upload_report():
     if session.get('user_role') != 'Faculty':
         return redirect(url_for('login'))
 
+    faculty_username = session.get('username') or session.get('user_name')
+
     if request.method == 'POST':
         csv_file = request.files.get('csv_file')
-        success, message = data_manager.process_and_save_csv(csv_file.stream)
+        success, message = data_manager.process_and_save_csv(csv_file.stream, faculty_username)
         flash(message, 'success' if success else 'error')
 
         # Retrain the risk classifier automatically on fresh data
