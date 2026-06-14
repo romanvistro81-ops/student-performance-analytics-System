@@ -56,6 +56,7 @@
                     <th>Midterm Score</th>
                     <th>Final Score</th>
                     <th>Risk Status</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -83,11 +84,16 @@
                                 <span class="badge-none">No data</span>
                             {% endif %}
                         </td>
+                        <td>
+                            <a href="{{ url_for('faculty_student_feedback', username=rec.username) }}" style="background-color: #374151; color: #f3f4f6; padding: 4px 10px; border-radius: 4px; text-decoration: none; font-size: 0.85rem;">
+                                📝 Write Review
+                            </a>
+                        </td>
                     </tr>
                     {% endfor %}
                 {% else %}
                     <tr>
-                        <td colspan="7" style="text-align: center; color: var(--text-secondary);">
+                        <td colspan="8" style="text-align: center; color: var(--text-secondary);">
                             No students found. Use the buttons above to add a student or import a CSV report.
                         </td>
                     </tr>

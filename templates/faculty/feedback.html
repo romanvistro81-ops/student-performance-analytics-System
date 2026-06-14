@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Write Academic Review{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Academic Review for Student: {{ student_username }}</h1>
+    <p>Provide qualitative feedback or performance remarks for this student's academic standing.</p>
+</div>
+
+<div class="workspace-panel" style="margin-top: 28px; background-color: #1f2937; color: #f3f4f6; padding: 24px; border-radius: 6px; border: 1px solid var(--border-color);">
+    <form method="POST" action="{{ url_for('faculty_student_feedback', username=student_username) }}">
+        <div style="margin-bottom: 20px;">
+            <label for="feedback_text" style="display: block; margin-bottom: 8px; font-weight: 600;">Instructor Remarks</label>
+            <textarea id="feedback_text" name="feedback_text" rows="6" maxlength="500" 
+                      style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #4b5563; background-color: #111827; color: #f3f4f6; font-family: inherit; font-size: 0.95rem; resize: vertical;" 
+                      placeholder="Enter up to 500 characters of feedback...">{{ existing_feedback if existing_feedback else '' }}</textarea>
+            <div style="font-size: 0.8rem; color: #9ca3af; margin-top: 6px;">Maximum 500 characters.</div>
+        </div>
+        
+        <div style="text-align: right;">
+            <button type="submit" 
+                    style="background-color: #2563eb; color: #ffffff; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s;">
+                Save Review
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

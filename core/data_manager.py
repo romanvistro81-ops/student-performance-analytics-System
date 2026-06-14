@@ -1,7 +1,18 @@
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
 import pandas as pd
 from core.auth import get_db_connection, hash_password
 from core.ml_engine import predict_student_risk
 
+from pymongo import MongoClient
+import datetime
+
+MONGO_URI = os.getenv('MONGO_URI', 'mongodb://localhost:27017/')
+mongo_client = MongoClient(MONGO_URI)
+mongo_db = mongo_client[os.getenv('MONGO_DB_NAME', 'StudentPerformanceDB')]
+feedback_collection = mongo_db['reviews']
 
 # ---------------------------------------------------------------------------
 # Add a single student account manually (Faculty Portal form)
@@ -198,3 +209,35 @@ def process_and_save_csv(file_stream, faculty_username):
 
     except Exception as e:
         return False, f"Database error while saving CSV: {str(e)}"
+
+# ---------------------------------------------------------------------------
+# MongoDB Feedback CRUD Operations
+# ---------------------------------------------------------------------------
+def save_or_update_feedback(student_username, faculty_username, feedback_text):
+    try:
+        feedback_collection.update_one(
+            {'student_username': student_username},
+            {
+                '$set': {
+                    'student_username': student_username,
+                    'faculty_username': faculty_username,
+                    'feedback_text': feedback_text,
+                    'updated_at': datetime.datetime.utcnow()
+                }
+            },
+            upsert=True
+        )
+        return True, "Feedback saved successfully."
+    except Exception as e:
+        print(f"[ERROR] MongoDB update failed: {e}")
+        return False, "Failed to save feedback."
+
+def get_student_feedback(student_username):
+    try:
+        doc = feedback_collection.find_one({'student_username': student_username})
+        if doc:
+            return str(doc.get('feedback_text', ''))
+        return None
+    except Exception as e:
+        print(f"[ERROR] MongoDB read failed: {e}")
+        return None

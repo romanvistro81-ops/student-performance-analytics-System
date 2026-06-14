@@ -68,11 +68,14 @@ def student_dashboard():
     else:
         record = None
 
+    feedback_text = data_manager.get_student_feedback(username)
+
     return render_template(
         'student/student.html',
         user_name=username,
         active_page='student_overview',
-        record=record
+        record=record,
+        feedback_text=feedback_text
     )
 
 @app.route('/dashboard/faculty')
@@ -156,6 +159,30 @@ def faculty_upload_report():
         active_page='faculty_students'
     )
 
+@app.route('/dashboard/faculty/students/feedback/<username>', methods=['GET', 'POST'])
+def faculty_student_feedback(username):
+    if session.get('user_role') != 'Faculty':
+        return redirect(url_for('login'))
+
+    faculty_username = session.get('username') or session.get('user_name')
+
+    if request.method == 'POST':
+        feedback_text = request.form.get('feedback_text', '')
+        success, message = data_manager.save_or_update_feedback(username, faculty_username, feedback_text)
+        flash(message, 'success' if success else 'error')
+        return redirect(url_for('faculty_students'))
+
+    # On GET, fetch existing feedback
+    existing_feedback = data_manager.get_student_feedback(username)
+
+    return render_template(
+        'faculty/feedback.html',
+        user_name=session.get('user_name'),
+        active_page='faculty_students',
+        student_username=username,
+        existing_feedback=existing_feedback
+    )
+
 @app.route('/dashboard/admin')
 def admin_dashboard():
     """Main administrative dashboard view rendering system statistics."""
@@ -199,4 +226,4 @@ def logout():
     return redirect(url_for('login'))
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True ,use_reloader=False)

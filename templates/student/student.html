@@ -116,6 +116,21 @@
 
     </div>
 
+    <!-- ── Instructor Remarks ────────────────────────────────────────────── -->
+    <div class="workspace-panel" style="margin-top: 28px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 24px 28px;">
+        <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 1.1rem; color: var(--text-primary);">Instructor Remarks &amp; Performance Feedback</h3>
+        
+        {% if feedback_text %}
+            <blockquote style="margin: 0; padding: 16px; border-left: 4px solid var(--accent); background-color: rgba(37, 99, 235, 0.05); color: var(--text-secondary); font-style: italic; line-height: 1.6; border-radius: 0 4px 4px 0;">
+                {{ feedback_text }}
+            </blockquote>
+        {% else %}
+            <p style="margin: 0; color: var(--text-secondary); font-size: 0.95rem; font-style: italic;">
+                No formal tracking remarks have been submitted by your instructor for this assessment cycle.
+            </p>
+        {% endif %}
+    </div>
+
 {% endif %}
 
 {% endblock %}
