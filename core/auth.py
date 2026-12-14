@@ -24,13 +24,27 @@ def get_system_statistics():
         return {'Faculty': 0, 'Student': 0}
 
 def get_db_connection():
+    available_drivers = pyodbc.drivers()
+    preferred_drivers = (
+        "ODBC Driver 18 for SQL Server",
+        "ODBC Driver 17 for SQL Server",
+        "SQL Server",
+    )
+    driver = next(
+        (name for name in preferred_drivers if name in available_drivers),
+        None,
+    )
+    if driver is None:
+        raise RuntimeError("No SQL Server ODBC driver is installed.")
+
     conn_str = (
-        f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+        f"DRIVER={{{driver}}};"
         f"SERVER={os.getenv('SQL_SERVER')};"
         f"DATABASE={os.getenv('SQL_DATABASE')};"
-        f"TrustServerCertificate=yes;"
         f"Trusted_Connection=yes;"
     )
+    if driver != "SQL Server":
+        conn_str += "TrustServerCertificate=yes;"
     return pyodbc.connect(conn_str)
 
 def hash_password(password):
